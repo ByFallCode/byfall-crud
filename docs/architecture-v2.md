@@ -164,7 +164,10 @@ Installations created by earlier releases may still contain
 `ByfallApiServiceProvider`, `ForceJsonResponse`, `ApiExceptionRenderer` and a provider
 entry in `bootstrap/providers.php`. The installer detects and reports these elements
 but never removes or rewrites them. Developers must review local customizations
-before removing legacy runtime integration.
+before removing legacy runtime integration. If the old provider prevents Artisan
+from starting, disable its registration in `bootstrap/providers.php` before the
+Composer update. Composer scripts can invoke Artisan during package discovery.
+See the [migration instructions](../README.md#migrating-from-the-legacy-api-foundation).
 
 `ControllerGenerator` consumes `EntityMetadata` and `GenerationContext`, preserves
 the Repository contract, uses validated FormRequest input, resources when enabled,
@@ -242,12 +245,19 @@ Byfall CRUD V2 targets Laravel versions that remain under official security
 maintenance. Older versions may continue to work, but they are neither guaranteed
 nor tested by the V2 CI.
 
-The target matrix is:
+The security update raises the minimum versions of all eight direct Illuminate
+dependencies. Applications using the full framework inherit these minimums
+through Laravel's component replacements.
 
-| Laravel | Minimum PHP |
-|---|---|
-| 12 | 8.2 |
-| 13 | 8.3 |
+| Laravel | Minimum PHP | Local PHP runtimes | CI targets | Testbench | PHPUnit |
+|---|---|---|---|---|---|
+| ^12.77.0 | 8.2 | 8.2.29, 8.4.15 | 8.2, 8.4 | ^10.12 | ^11.5.50 |
+| ^13.46.0 | 8.3 | 8.3.28, 8.5.0 | 8.3, 8.5 | ^11.3 | ^12.5.22 |
+
+The [security report](security-audit-l05-l06.md) records the 90 initial
+advisories and the limits of the local checks. An application must update
+its own lock and run both `composer audit --locked` and
+`composer audit --locked --no-dev` after updating.
 
 The V2-L01 compatibility workflow verified Laravel 12 on PHP 8.2 and Laravel 13
 on PHP 8.3 and PHP 8.5. Each job resolved its dependencies independently, passed
@@ -265,8 +275,10 @@ and the CI does not disable Composer's security protections.
 
 Compatibility is tested separately from the Composer declaration. The GitHub Actions workflow resolves every matrix entry from
 its own PHP runtime after removing the development lock's `config.platform.php`
-override inside the ephemeral job only. It then reports installed versions, checks
-platform requirements and runs the complete suite. Adding the workflow does not by
+override inside the ephemeral job only. It installs standard dependencies and
+then resolves and installs the lowest compatible versions. Each pass reports
+versions, checks platform requirements, audits the lock with and without
+development dependencies and runs the complete suite. Adding the workflow does not by
 itself prove that a matrix entry passes; only an observed successful CI run does.
 
 The development lock is resolved for PHP 8.2 and Laravel 12. It is useful for local

@@ -17,12 +17,16 @@ It helps you rapidly scaffold:
 
 ## Compatibility
 
-### Officially supported
+### Compatibility matrix
 
-| Laravel | PHP | Status |
+| Laravel | Minimum PHP | PHP versions tested locally and targeted by CI |
 |---|---|---|
-| 12 | 8.2–8.5 | Supported and verified by CI |
-| 13 | 8.3–8.5 | Supported and verified by CI |
+| 12.77.0+ within 12.x | 8.2 | 8.2, 8.4 |
+| 13.46.0+ within 13.x | 8.3 | 8.3, 8.5 |
+
+Each [CI job](https://github.com/ByfallCode/byfall-crud/actions/workflows/tests.yml)
+audits and tests both standard and lowest resolvable dependencies. Check the
+run for the commit you use. Other PHP and Laravel pairings are outside this matrix.
 
 ### Legacy / unsupported
 
@@ -56,8 +60,14 @@ Compatibility is claimed only for combinations that complete the full CI job.
 
 ## 📋 Requirements
 
-- Laravel 12 with PHP 8.2–8.5
-- Laravel 13 with PHP 8.3–8.5
+- Laravel 12.77.0 or later in 12.x requires PHP 8.2 or newer within PHP 8.
+- Laravel 13.46.0 or later in 13.x requires PHP 8.3 or newer within PHP 8.
+
+These minimums also apply to the individual Illuminate components required by
+this package. The [security audit](docs/security-audit-l05-l06.md) describes
+the corrected versions. Each application resolves its own dependencies.
+Update its Composer lock and run both `composer audit --locked` and
+`composer audit --locked --no-dev` in the application.
 
 ---
 
@@ -90,14 +100,16 @@ Earlier releases could publish `ByfallApiServiceProvider`, `ForceJsonResponse` a
 The installer now detects those elements and prints migration guidance without
 changing or deleting them.
 
-To migrate safely:
-
-1. update Byfall CRUD and run `php artisan byfall:install`;
-2. inspect the three legacy files for application-specific customizations;
-3. remove `App\Providers\ByfallApiServiceProvider::class` from
-   `bootstrap/providers.php` if it is still registered;
-4. remove the legacy files only after confirming their behavior is no longer needed;
-5. run `php artisan optimize:clear`.
+1. Review the three legacy files and preserve any application-specific behavior.
+2. **If the old provider prevents Artisan from starting, disable it before
+   updating Composer dependencies.** Remove its
+   `App\Providers\ByfallApiServiceProvider::class` registration from
+   `bootstrap/providers.php` first. Composer scripts may invoke Artisan.
+3. Update Byfall CRUD and its dependencies, then run `php artisan byfall:install`.
+4. Remove any remaining legacy provider registration and retire the legacy files
+   only after confirming that the application no longer needs them.
+5. Run `php artisan optimize:clear` and test the application. Laravel handles
+   ordinary exceptions through its own exception handler.
 
 Never delete customized application files blindly. The current `--force` option
 updates only `ApiResponse.php` and `ApiErrorCode.php`; it does not clean up legacy

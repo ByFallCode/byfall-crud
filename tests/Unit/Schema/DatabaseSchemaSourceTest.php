@@ -11,7 +11,7 @@ final class DatabaseSchemaSourceTest extends TestCase
 {
     public function test_it_rejects_an_unsupported_driver(): void
     {
-        $connection = $this->createMock(Connection::class);
+        $connection = $this->createStub(Connection::class);
         $connection->method('getDriverName')->willReturn('sqlite');
 
         $this->expectException(\RuntimeException::class);

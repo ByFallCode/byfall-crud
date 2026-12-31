@@ -18,19 +18,24 @@ jobs:
         include:
           - laravel: '12'
             php: '8.2'
-            framework: '^12.69.2'
+            framework: '^12.77.0'
             testbench: '^10.12'
             phpunit: '^11.5.50'
           - laravel: '13'
             php: '8.3'
-            framework: '^13.32.0'
+            framework: '^13.46.0'
             testbench: '^11.3'
-            phpunit: '^12.5.8'
+            phpunit: '^12.5.22'
+          - laravel: '12'
+            php: '8.4'
+            framework: '^12.77.0'
+            testbench: '^10.12'
+            phpunit: '^11.5.50'
           - laravel: '13'
             php: '8.5'
-            framework: '^13.32.0'
+            framework: '^13.46.0'
             testbench: '^11.3'
-            phpunit: '^12.5.8'
+            phpunit: '^12.5.22'
 
     steps:
       - name: Checkout
@@ -60,6 +65,7 @@ jobs:
             "phpunit/phpunit:${{ matrix.phpunit }}"
 
       - name: Resolve this combination independently
+        id: resolve
         run: composer update --with-all-dependencies --prefer-dist --no-interaction
 
       - name: Display installed versions
@@ -74,5 +80,21 @@ jobs:
       - name: Verify the real platform
         run: composer check-platform-reqs
 
+      - name: Audit the resolved dependencies
+        run: composer audit --locked
+
+      - name: Audit production dependencies
+        if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        run: composer audit --locked --no-dev
+
       - name: Run the complete test suite
         run: composer test
+
+      - name: Install and test the lowest resolvable dependency versions
+        run: |
+          composer update --prefer-lowest --with-all-dependencies --prefer-dist --no-interaction
+          composer show --direct
+          composer check-platform-reqs
+          composer audit --locked
+          composer audit --locked --no-dev
+          composer test
